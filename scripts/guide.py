@@ -180,8 +180,94 @@ def main():
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     if "/*__DATA__*/" not in template:
         sys.exit("template is missing the /*__DATA__*/ marker")
-    OUTPUT.write_text(template.replace("/*__DATA__*/", blob))
+    page = template.replace("/*__DATA__*/", blob)
+    standalone = page
+    for marker in ("<!--__HEAD__-->\n", "/*__THEME_START__*/\n", "/*__THEME_END__*/\n", "/*__EXTRA_CSS__*/",
+                   "<!--__HERO_START__-->\n", "<!--__HERO_END__-->\n", "/*__EXTRA_JS__*/\n"):
+        standalone = standalone.replace(marker, "")
+    OUTPUT.write_text(standalone)
     print(f"wrote {OUTPUT.relative_to(ROOT)} ({len(tokens)} distinct bindings)")
+
+    if len(sys.argv) == 3 and sys.argv[1] == "--site":
+        site = Path(sys.argv[2])
+        site.parent.mkdir(parents=True, exist_ok=True)
+        site.write_text(site_variant(page))
+        print(f"wrote {site}")
+
+
+# ---- bironfamily.net variant ------------------------------------------------
+# Same page, but wearing the family site's stylesheet (/style.css) instead of
+# its own palette, so the site's light/dark toggle and palettes apply.
+#     python3 scripts/guide.py --site ~/docker/homelab/landing/public/jordyns-keymap/index.html
+
+SITE_HEAD = """<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<script>document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"); try { var p = localStorage.getItem("palette"); if (p) document.documentElement.dataset.palette = p; } catch (e) {} try { if (localStorage.getItem("overdrive") === "on") document.documentElement.dataset.overdrive = "on"; } catch (e) {}</script>
+"""
+
+SITE_THEME = """html {
+  --mat: var(--bg); --mat-deep: var(--line); --soft: var(--muted);
+  --cap: var(--card); --cap-edge: var(--line); --panel: var(--card);
+  --click: var(--muted); --click-cap: color-mix(in srgb, var(--ink) 10%, var(--card)); --quiet: var(--accent);
+  --num: var(--accent-ink); --num-cap: color-mix(in srgb, var(--accent) 22%, var(--card));
+  --fn: var(--accent2-ink); --fn-cap: color-mix(in srgb, var(--accent2) 22%, var(--card));
+  --go: var(--up); --hold: var(--ink); --hold-ink: var(--bg); --link: var(--accent-ink);
+  --round: var(--serif);
+}
+"""
+
+SITE_EXTRA_CSS = """
+/* family-site dress: mono legends, bordered cards, and the two round parts stay round */
+.key, kbd, .fixture, .pad span { font-family: var(--mono); }
+.fixture[style*="50%"] { border-radius: 50% !important; }
+.says, .tool { border: 1px solid var(--line); }
+.tool { border-top: 2px solid var(--accent); }
+.tool h2 { font-size: .85rem; margin: 0 0 12px; }
+.stage { margin-top: 8px; }
+.views button, .btn { font: .85rem var(--mono); }
+.btn { border-width: 1px; }
+.btn.on, .btn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.note { border-left-color: var(--accent); }
+header.hero { padding-bottom: 0; }
+header.hero .hero-contact { margin: 14px 0 20px; }
+"""
+
+SITE_HERO = """<header class="hero">
+  <div class="theme-row"><button id="theme-toggle" type="button" aria-label="Toggle color theme">[ light ]</button></div>
+  <h1>Jordyn's keymap</h1>
+  <p>Letters, numbers and punctuation are where your fingers already expect them. Everything else your full-size keyboard has is one thumb-hold away, and this page shows you where.</p>
+  <p class="hero-contact"><a href="/">&larr; Back home</a></p>
+</header>
+"""
+
+SITE_JS = """(() => {
+  const btn = document.getElementById('theme-toggle'), root = document.documentElement;
+  const label = () => { btn.textContent = root.dataset.theme === 'dark' ? '[ light ]' : '[ dark ]'; };
+  label();
+  btn.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+    label();
+  });
+})();
+"""
+
+
+def between(page, start, end, new):
+    a, b = page.index(start), page.index(end) + len(end)
+    return page[:a] + new + page[b:]
+
+
+def site_variant(page):
+    page = page.replace("<title>Your new keyboard</title>", "<title>Biron Family — Jordyn's Keymap</title>")
+    page = page.replace("<!--__HEAD__-->\n", SITE_HEAD)
+    page = between(page, "/*__THEME_START__*/\n", "/*__THEME_END__*/\n", SITE_THEME)
+    page = page.replace("/*__EXTRA_CSS__*/", SITE_EXTRA_CSS)
+    page = between(page, "<!--__HERO_START__-->\n", "<!--__HERO_END__-->\n", SITE_HERO)
+    return page.replace("/*__EXTRA_JS__*/\n", SITE_JS)
 
 
 if __name__ == "__main__":

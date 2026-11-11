@@ -57,6 +57,17 @@ python3 scripts/guide.py
 The script fails if the guide's curated content refers to something the
 keymap cannot produce.
 
+A copy themed after the family site is published at
+<https://bironfamily.net/jordyns-keymap/>. To refresh it:
+
+```sh
+python3 scripts/guide.py --site ~/docker/homelab/landing/public/jordyns-keymap/index.html
+rsync -a ~/docker/homelab/landing/public/jordyns-keymap/ root@10.100.10.20:/root/caddy-internal/landing-public/jordyns-keymap/
+```
+
+`scripts/flash-sequence.sh <firmware-dir>` walks a full reflash (right half:
+settings reset then firmware; then the left half) as bootloader drives appear.
+
 ## ZMK Studio
 
 The left half is built with ZMK Studio support (USB only, no unlock step).

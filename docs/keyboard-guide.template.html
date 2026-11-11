@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your new keyboard</title>
+<style>
+:root {
+  --mat: #e4e9e4; --mat-deep: #d3dbd4; --ink: #1c2421; --soft: #56635d;
+  --cap: #fbfcfa; --cap-edge: #b9c3bc; --panel: #f3f6f3;
+  --click: #2f66b0; --click-cap: #e3ecf8; --quiet: #8a674b;
+  --num: #a8700a; --num-cap: #fbefd3; --fn: #7b3f9d; --fn-cap: #f1e4f8;
+  --go: #1f7a4d; --hold: #1c2421; --hold-ink: #fbfcfa;
+  --round: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mat: #171d1a; --mat-deep: #0f1412; --ink: #e8eee9; --soft: #9fada6;
+    --cap: #2a3430; --cap-edge: #47544e; --panel: #1f2723;
+    --click: #8ab4ee; --click-cap: #22334c; --quiet: #cfa888;
+    --num: #f0be5a; --num-cap: #3d3113; --fn: #cf9dea; --fn-cap: #382447;
+    --go: #6fd09c; --hold: #e8eee9; --hold-ink: #171d1a;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--mat); color: var(--ink); font: 17px/1.55 var(--round); }
+main { max-width: 1040px; margin: 0 auto; padding: 0 20px 96px; }
+h1 { font-size: clamp(2.1rem, 6vw, 3.6rem); line-height: 1.02; letter-spacing: -0.02em; margin: 56px 0 14px; font-weight: 800; max-width: 14ch; }
+h2 { font-size: 1.7rem; line-height: 1.15; letter-spacing: -0.01em; margin: 72px 0 12px; font-weight: 800; }
+h3 { font-size: 1.08rem; margin: 26px 0 4px; font-weight: 800; }
+p { margin: 0 0 14px; max-width: 66ch; }
+.lede { font-size: 1.2rem; color: var(--soft); max-width: 52ch; }
+a { color: var(--click); }
+kbd { font: inherit; font-weight: 700; font-size: .88em; background: var(--cap); border: 1px solid var(--cap-edge); border-bottom-width: 3px; border-radius: 6px; padding: 0 7px; white-space: nowrap; }
+kbd.n { background: var(--num-cap); border-color: var(--num); }
+kbd.f { background: var(--fn-cap); border-color: var(--fn); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--click); outline-offset: 2px; }
+
+/* ---------- the board ---------- */
+.stage { position: sticky; top: 0; z-index: 5; background: var(--mat); padding: 10px 0 12px; margin: 26px 0 0; border-bottom: 2px solid var(--mat-deep); }
+.views { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.views button { border: 2px solid var(--cap-edge); background: var(--cap); border-radius: 999px; padding: 5px 15px; font-weight: 700; }
+.views button[aria-pressed="true"] { background: var(--hold); color: var(--hold-ink); border-color: var(--hold); }
+.views button[data-view="num"] { border-color: var(--num); }
+.views button[data-view="fn"] { border-color: var(--fn); }
+.views .spacer { flex: 1; }
+.board { container-type: inline-size; max-width: 900px; }
+.keys { position: relative; --u: calc(100cqw / 15); height: calc(var(--u) * 6.2); }
+.key { position: absolute; left: calc(var(--u) * var(--x)); top: calc(var(--u) * var(--y)); width: calc(var(--u) - 4px); height: calc(var(--u) * var(--h) - 4px);
+  background: var(--cap); border: 1.5px solid var(--cap-edge); border-bottom-width: 4px; border-radius: calc(var(--u) * .16); padding: 0;
+  font-weight: 700; font-size: calc(var(--u) * .3); line-height: 1; overflow: hidden; }
+.key .main { position: absolute; left: 13%; top: 15%; }
+.key .main.long { font-size: calc(var(--u) * .21); top: 19%; }
+.key.clicky { background: var(--click-cap); border-color: var(--click); }
+.key .sub { position: absolute; font-size: calc(var(--u) * .155); font-weight: 800; right: 8%; white-space: nowrap; }
+.key .sub.fnl { top: 10%; color: var(--fn); }
+.key .sub.numl { bottom: 10%; color: var(--num); }
+@container (max-width: 600px) { .key .sub { display: none; } .key .main { left: 50%; top: 50%; transform: translate(-50%, -50%); } .key .main.long { top: 50%; font-size: calc(var(--u) * .2); } }
+.key .bump { position: absolute; bottom: 12%; left: 13%; width: 24%; height: 2px; background: var(--soft); border-radius: 2px; }
+.key .bump.extra { height: 3px; background: var(--quiet); }
+.key.passthru .main { opacity: .32; }
+.key.held .main { opacity: 1; }
+.key.dead .main { opacity: 0; }
+.key.live-num { background: var(--num-cap); border-color: var(--num); }
+.key.live-fn { background: var(--fn-cap); border-color: var(--fn); }
+.key.live-setup { border-color: var(--ink); }
+.key.held { background: var(--hold); color: var(--hold-ink); border-color: var(--hold); transform: translateY(2px); border-bottom-width: 2px; }
+.key.target { outline: 4px solid var(--go); outline-offset: 1px; z-index: 2; }
+.key.picked { outline: 3px solid var(--ink); outline-offset: 1px; z-index: 2; }
+.fixture { position: absolute; border: 2px dashed var(--cap-edge); color: var(--soft); display: grid; place-items: center; text-align: center; font-size: calc(var(--u) * .16); font-weight: 700; line-height: 1.1; }
+.says { min-height: 3.3em; margin: 10px 0 0; padding: 10px 14px; background: var(--panel); border-radius: 12px; font-size: 1rem; }
+.says p { margin: 0; max-width: none; }
+.says b:first-child { display: block; }
+.says .route { display: block; }
+.says .route + .route { margin-top: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .86rem; color: var(--soft); margin-top: 8px; }
+.legend i { display: inline-block; width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid var(--cap-edge); background: var(--cap); vertical-align: -2px; margin-right: 5px; }
+.legend i.c { background: var(--click-cap); border-color: var(--click); }
+.legend b.f { color: var(--fn); } .legend b.n { color: var(--num); }
+
+/* ---------- tools ---------- */
+.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; }
+@media (max-width: 720px) { .tools { grid-template-columns: 1fr; } body { font-size: 16px; } }
+.tool { background: var(--panel); border-radius: 16px; padding: 18px 20px 20px; }
+.tool h2 { margin: 0 0 6px; font-size: 1.25rem; }
+.tool p { font-size: .97rem; color: var(--soft); }
+.tool input[type=text] { width: 100%; font: inherit; color: inherit; background: var(--cap); border: 2px solid var(--cap-edge); border-radius: 10px; padding: 9px 12px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+.btn { border: 2px solid var(--ink); background: transparent; border-radius: 10px; padding: 7px 14px; font-weight: 700; }
+.btn.on, .btn.primary { background: var(--ink); color: var(--mat); }
+.prompt { font-size: 1.5rem; font-weight: 800; margin: 12px 0 2px; min-height: 1.6em; }
+.progress { font-size: .9rem; color: var(--soft); }
+.good { color: var(--go); }
+
+/* ---------- reading ---------- */
+.moved { list-style: none; padding: 0; margin: 16px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px 18px; }
+.moved li { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--mat-deep); padding: 7px 0; }
+.moved .what { font-weight: 700; }
+.moved button { border: 0; background: none; color: var(--click); font-weight: 700; padding: 0; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 36px; }
+@media (max-width: 720px) { .two { grid-template-columns: 1fr; } }
+ol.steps { padding-left: 1.3em; max-width: 66ch; } ol.steps li { margin-bottom: 8px; }
+ul.plain { padding-left: 1.2em; max-width: 66ch; } ul.plain li { margin-bottom: 7px; }
+.pad { display: inline-grid; grid-template-columns: repeat(6, 2.5em); gap: 4px; margin: 6px 0 16px; }
+.pad span { background: var(--num-cap); border: 1.5px solid var(--num); border-bottom-width: 3px; border-radius: 7px; text-align: center; font-weight: 800; padding: 3px 0; }
+.pad span.x { background: none; border-color: transparent; color: var(--soft); font-weight: 600; }
+.note { border-left: 4px solid var(--quiet); padding: 2px 0 2px 14px; color: var(--soft); max-width: 62ch; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .key.held { transform: none; } }
+@media print { .stage { position: static; } .tools { display: none; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Your new keyboard, key by key</h1>
+<p class="lede">Letters, numbers and punctuation are where your fingers already expect them. Everything else your full-size keyboard has is one thumb-hold away, and this page shows you where.</p>
+
+<div class="stage" id="board">
+  <div class="views" role="group" aria-label="Which keys to show">
+    <button data-view="base" aria-pressed="true">Normal</button>
+    <button data-view="num" aria-pressed="false">Holding Num</button>
+    <button data-view="fn" aria-pressed="false">Holding Fn</button>
+    <button data-view="setup" aria-pressed="false">Num + Fn</button>
+  </div>
+  <div class="board"><div class="keys" id="keys"></div></div>
+  <div class="says" id="says" aria-live="polite"><p>Click any key to see everything it does. Small <b style="color:var(--fn)">purple</b> and <b style="color:var(--num)">gold</b> marks show what a key becomes while you hold Fn or Num.</p></div>
+  <div class="legend">
+    <span><i class="c"></i>clicky switch: never types a character</span>
+    <span><i></i>quiet switch: types something</span>
+    <span>▁ homing bump you can feel</span>
+    <span>faded: same as normal while you hold</span>
+  </div>
+</div>
+
+<div class="tools">
+  <section class="tool" aria-labelledby="find-h">
+    <h2 id="find-h">Find a key</h2>
+    <p>Type what you are looking for, or let the page listen and press the key on any keyboard, including your old one.</p>
+    <input type="text" id="q" placeholder="delete, F5, plus, right click, [ …" autocomplete="off" spellcheck="false" aria-label="Search for a key">
+    <div class="row">
+      <button class="btn" id="listen" aria-pressed="false">Listen for a key press</button>
+      <span class="progress" id="listen-note"></span>
+    </div>
+  </section>
+
+  <section class="tool" aria-labelledby="drill-h">
+    <h2 id="drill-h">Practice</h2>
+    <p>Short drills for the keys that moved. Nothing is timed. Ask for a hint whenever you like.</p>
+    <div class="row" id="drill-sets"></div>
+    <div class="prompt" id="prompt"></div>
+    <div class="row">
+      <button class="btn" id="hint" hidden>Show me</button>
+      <button class="btn" id="stop" hidden>Stop</button>
+      <span class="progress" id="progress"></span>
+    </div>
+  </section>
+</div>
+
+<h2>Three things to know first</h2>
+<div class="two">
+  <div>
+    <h3>The two big thumb keys work like Shift</h3>
+    <p>The tall key under your left thumb is <kbd class="n">Num</kbd>. The tall key under your right thumb is <kbd class="f">Fn</kbd>. Hold one down, press another key, let go. Nothing is timed and nothing needs a double-tap.</p>
+    <h3>Clicky keys never type a character</h3>
+    <p>Tab, Ctrl, both Shifts, Backspace and every thumb key except Space click when you press them. The quiet keys are the ones that put something on the screen. If you hear a click, you pressed a helper key.</p>
+  </div>
+  <div>
+    <h3>Bumps tell you where you are</h3>
+    <p>Besides the usual F and J, there are bumps on A and ; for your little fingers, and on 1, 3, 5, 6, 8 and 0 along the number row. Reach up, feel for a bump, and you know which number you are on without looking.</p>
+    <h3>Space is left, Enter is right</h3>
+    <p>Space is under your left thumb and Enter under your right, the same as on your Corne. Space is the one quiet key in the thumb row, so your thumb can find it by feel.</p>
+  </div>
+</div>
+
+<h2>Where everything from your full-size keyboard went</h2>
+<p>These are the keys that have no room on a keyboard this size. Press "show me" and the board above lights up the answer.</p>
+<ul class="moved">
+  <li><span class="what">Arrow keys</span><button data-find-key="ArrowUp">show me</button></li>
+  <li><span class="what">Delete</span><button data-find-key="Delete">show me</button></li>
+  <li><span class="what">Home and End</span><button data-find-key="Home">show me</button></li>
+  <li><span class="what">Page Up and Page Down</span><button data-find-key="PageUp">show me</button></li>
+  <li><span class="what">F1 to F12</span><button data-find-key="F2">show me</button></li>
+  <li><span class="what">Equals and plus</span><button data-find-key="=">show me</button></li>
+  <li><span class="what">Square brackets [ ]</span><button data-find-key="[">show me</button></li>
+  <li><span class="what">Backslash \</span><button data-find-key="\">show me</button></li>
+  <li><span class="what">Backtick ` and tilde ~</span><button data-find-key="~">show me</button></li>
+  <li><span class="what">Caps Lock</span><button data-find-key="CapsLock">show me</button></li>
+  <li><span class="what">Print Screen</span><button data-find-key="PrintScreen">show me</button></li>
+  <li><span class="what">Insert</span><button data-find-key="Insert">show me</button></li>
+  <li><span class="what">Menu key</span><button data-find-key="ContextMenu">show me</button></li>
+  <li><span class="what">Mute and music keys</span><button data-find-key="AudioVolumeMute">show me</button></li>
+</ul>
+<p>Two rules cover most of it. <kbd class="f">Fn</kbd> plus a number is that F-key, with F11 and F12 carrying on to the next two keys. And <kbd class="f">Fn</kbd> turns <kbd>I</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> into arrow keys, laid out the same way as the arrow cluster you know, with Home and End on either side of Up.</p>
+<p>The bottom row under your left hand reads Ctrl, Win, Alt, Space, the same order as on your full-size keyboard. There is a second Ctrl left of A, where your Corne has it. Use whichever your hand goes to. There are no right-hand Ctrl, Alt or Win keys.</p>
+
+<h2>The number pad</h2>
+<p>Hold <kbd class="n">Num</kbd> with your left thumb and your right hand is sitting on a number pad, with 4 5 6 on the home row under J K L.</p>
+<div class="pad" aria-label="Number pad layout">
+  <span>/</span><span>7</span><span>8</span><span>9</span><span>-</span><span class="x"></span>
+  <span>*</span><span>4</span><span>5</span><span>6</span><span>+</span><span>=</span>
+  <span>0</span><span>1</span><span>2</span><span>3</span><span>.</span><span class="x"></span>
+</div>
+<p>Zero is one key left of 1, under your index finger. Enter stays on your right thumb, and Tab stays under your left little finger, so you can move down or across a form without letting go.</p>
+<h3>Locking it for long runs of numbers</h3>
+<p>Hold <kbd class="n">Num</kbd> and tap <kbd>Caps</kbd> (right thumb). The little screen on the left half shows NumLock and the pad stays on without holding anything. Your left hand still types letters and shortcuts as normal. Do the same again to switch it off.</p>
+<p class="note">If your right hand suddenly types numbers instead of letters, Num Lock is on. Hold Num, tap Caps.</p>
+<p>The ordinary number row along the top keeps working the whole time, locked or not.</p>
+
+<h2>The trackpad and mouse buttons</h2>
+<p>The round pad at the top of the right half moves the pointer. Because your right hand is on the pad, the mouse buttons are under your left hand: hold <kbd class="n">Num</kbd> and they appear on the home row.</p>
+<ul class="plain">
+  <li><b>Click</b> is <kbd class="n">Num</kbd> + <kbd>F</kbd>, your index finger, the same finger that clicks a mouse.</li>
+  <li><b>Right-click</b> is <kbd class="n">Num</kbd> + <kbd>D</kbd>, your middle finger.</li>
+  <li><b>Drag</b> by keeping <kbd class="n">Num</kbd> + <kbd>F</kbd> held while you slide on the pad.</li>
+  <li><b>Scroll</b> by turning the knob on the left half, or hold <kbd class="f">Fn</kbd> and slide a finger up and down the pad.</li>
+  <li><b>Browser back and forward</b> are <kbd class="n">Num</kbd> + <kbd>W</kbd> and <kbd class="n">Num</kbd> + <kbd>R</kbd>. Middle-click is <kbd class="n">Num</kbd> + <kbd>S</kbd>.</li>
+  <li><b>Volume</b> is <kbd class="f">Fn</kbd> while turning the knob.</li>
+</ul>
+<p>Pressing the knob down does nothing, and neither does the small joystick switch on the right half. Both are switched off.</p>
+
+<h2>A first week that will not hurt</h2>
+<ol class="steps">
+  <li><b>Day one, type something that does not matter.</b> An email to yourself, a chat with a friend. Letters and punctuation are unchanged, so this is mostly your hands settling into the shape. Notice Esc in the top-left corner and Backspace right of P.</li>
+  <li><b>Then the arrows.</b> Run the "Arrows and moving around" drill above twice. Fn with I J K L is the thing you will use more than anything else on this page.</li>
+  <li><b>Then the number pad.</b> Run the number drill, first holding Num, then again with it locked.</li>
+  <li><b>Keep your old keyboard plugged in nearby for the first few days.</b> If something is urgent and your fingers are lost, use it. Nobody is keeping score.</li>
+  <li><b>Keep this page open in a tab.</b> When you cannot find a key, press it on the old keyboard with "Listen for a key press" turned on.</li>
+</ol>
+<p>Most people are back to full speed on letters within a day or two and stop thinking about the thumb keys in about a week.</p>
+
+<h2>Changing what a key does</h2>
+<p>You can move keys around yourself, in a web browser, with nothing to install. If a key annoys you, change it.</p>
+<ol class="steps">
+  <li>Plug a USB cable into the <b>left</b> half and into your computer.</li>
+  <li>Open <b>zmk.studio</b> in Chrome or Edge. Firefox and Safari cannot do this part.</li>
+  <li>Choose <b>Connect</b>, then <b>USB</b>, and pick the keyboard from the list the browser shows.</li>
+  <li>You will see this same keyboard drawn on screen. Pick a layer on the left (Base, Num, Fn…), click the key you want to change, and choose what it should do from the list underneath.</li>
+  <li>Press <b>Save</b> at the top. The change is stored in the keyboard itself, so it follows you to any computer.</li>
+</ol>
+<p>You cannot break anything. If an experiment goes wrong, open the menu in the top corner of ZMK Studio and choose <b>Restore stock settings</b> to go back to exactly what this page describes.</p>
+<p class="note">This page shows the keyboard as it was set up for you. It does not know about changes you make later in ZMK Studio.</p>
+
+<h2>Switching computers, and other rare things</h2>
+<p>Hold <b>both</b> big thumb keys, <kbd class="n">Num</kbd> and <kbd class="f">Fn</kbd>, to reach the setup keys. <button class="btn" data-view-jump="setup">Show them on the board</button></p>
+<ul class="plain">
+  <li><b>Use a different computer over Bluetooth:</b> both thumbs + <kbd>1</kbd> to <kbd>5</kbd>. Each number remembers one computer. The first time, pick an unused number, then add "Ergomech Sofle" in that computer's Bluetooth settings.</li>
+  <li><b>Plugged in but typing goes to the wrong computer:</b> both thumbs + <kbd>U</kbd> sends typing down the USB cable; both thumbs + <kbd>B</kbd> sends it over Bluetooth.</li>
+  <li><b>Music:</b> both thumbs + <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> for previous, play/pause, next, and <kbd>M</kbd> for mute.</li>
+</ul>
+
+<h2>If something seems off</h2>
+<ul class="plain">
+  <li><b>Right hand types numbers:</b> Num Lock is on. Hold Num, tap Caps.</li>
+  <li><b>EVERYTHING IS IN CAPITALS:</b> Caps Lock is on. It is the second key from the end under your right thumb.</li>
+  <li><b>One half does nothing:</b> check the power switch on that half, and that it is charged. The halves talk to each other wirelessly, so both need power.</li>
+  <li><b>Nothing types at all:</b> the keyboard may be listening to another computer. Both thumbs + the number for this computer, or both thumbs + <kbd>U</kbd> if it is plugged in.</li>
+</ul>
+
+</main>
+<script>
+const D = /*__DATA__*/;
+const HOLDS = { base: [], num: [52], fn: [53], setup: [52, 53], numlock: [] };
+const VIEW_NAME = { base: 'Normal', num: 'holding Num', fn: 'holding Fn', setup: 'holding Num + Fn' };
+const HOLD_WORD = { num: 'hold <kbd class="n">Num</kbd>', fn: 'hold <kbd class="f">Fn</kbd>', setup: 'hold <kbd class="n">Num</kbd> and <kbd class="f">Fn</kbd> together' };
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const tok = (layer, pos) => { const b = D.layers[layer][pos]; return (b === 'trans' || b === 'none') ? null : D.tokens[b]; };
+const baseName = pos => { const t = tok('base', pos); return /^[ -~]$/.test(t.legend) ? t.legend : t.name.split(':')[0]; };
+let view = 'base', picked = null, targets = [];
+
+/* ---- draw ---- */
+const keysEl = $('#keys');
+D.geo.forEach((g, pos) => {
+  const b = document.createElement('button');
+  b.className = 'key' + (D.clicky.includes(pos) ? ' clicky' : '');
+  b.style.cssText = `--x:${g.x};--y:${g.y - 0.2};--h:${g.h}`;
+  b.dataset.pos = pos;
+  b.addEventListener('click', () => pick(pos));
+  keysEl.appendChild(b);
+});
+[['Screen', 6.12, 0.35, 0.9, 1.9, '10%'], ['Knob', 6.3, 3.2, 0.95, 0.95, '50%'], ['Trackpad', 7.45, 0.2, 1.45, 1.45, '50%']].forEach(([label, x, y, w, h, r]) => {
+  const f = document.createElement('div');
+  f.className = 'fixture'; f.textContent = label;
+  f.style.cssText = `left:calc(var(--u)*${x});top:calc(var(--u)*${y});width:calc(var(--u)*${w});height:calc(var(--u)*${h});border-radius:${r}`;
+  keysEl.appendChild(f);
+});
+
+function paint() {
+  document.querySelectorAll('.key').forEach(el => {
+    const pos = +el.dataset.pos, raw = D.layers[view][pos];
+    let t = tok(view, pos), cls = 'key' + (D.clicky.includes(pos) ? ' clicky' : '');
+    let html = '';
+    if (view !== 'base') {
+      if (raw === 'trans') { t = tok('base', pos); cls += ' passthru'; }
+      else if (raw === 'none') { t = tok('base', pos); cls += ' dead'; }
+      else cls += ' live-' + view;
+    }
+    const lg = t ? t.legend : '';
+    html += `<span class="main${lg.length > 1 ? ' long' : ''}">${esc(lg)}</span>`;
+    if (view === 'base') {
+      const f = tok('fn', pos), n = tok('num', pos);
+      if (f) html += `<span class="sub fnl">${esc(f.legend)}</span>`;
+      if (n) html += `<span class="sub numl">${esc(n.legend)}</span>`;
+      if (D.homingExtra.includes(pos)) html += '<span class="bump extra"></span>';
+      else if (D.homingUsual.includes(pos)) html += '<span class="bump"></span>';
+    }
+    if (HOLDS[view].includes(pos)) cls += ' held';
+    if (targets.includes(pos)) cls += ' target';
+    if (picked === pos) cls += ' picked';
+    el.className = cls; el.innerHTML = html;
+    el.setAttribute('aria-label', (t ? t.name : 'nothing') + (view === 'base' ? '' : ', ' + VIEW_NAME[view]));
+  });
+  document.querySelectorAll('.views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+}
+function setView(v, keep) { view = v; if (!keep) { targets = []; } paint(); }
+document.querySelectorAll('.views button').forEach(b => b.addEventListener('click', () => { picked = null; setView(b.dataset.view); }));
+document.querySelectorAll('[data-view-jump]').forEach(b => b.addEventListener('click', () => { setView(b.dataset.viewJump); $('#board').scrollIntoView(); }));
+const say = html => { $('#says').innerHTML = html; };
+
+function pick(pos) {
+  picked = pos; targets = [];
+  const parts = [];
+  const base = tok('base', pos);
+  parts.push(`<b>${esc(base.name)}</b>`);
+  if (base.shift) parts.push(`with Shift: <b>${esc(base.shift[0])}</b> ${esc(base.shift[1])}`);
+  for (const L of ['num', 'fn', 'setup']) {
+    const t = tok(L, pos);
+    if (t) parts.push(`${HOLD_WORD[L]}: <b>${esc(t.name)}</b>` + (t.shift ? ` (with Shift too: <b>${esc(t.shift[0])}</b>)` : ''));
+  }
+  const feel = D.clicky.includes(pos) ? 'Clicky switch.' : 'Quiet switch.';
+  const bump = D.homingExtra.includes(pos) || D.homingUsual.includes(pos) ? ' Has a homing bump.' : '';
+  say(`<p>${parts.join(' · ')}<br><span style="color:var(--soft)">${feel}${bump}</span></p>`);
+  paint();
+}
+
+/* ---- every way to produce something ---- */
+const ROUTES = [];   // {layer, pos, shift, token, out}
+for (const L of ['base', 'num', 'fn', 'setup']) {
+  D.layers[L].forEach((b, pos) => {
+    const t = D.tokens[b]; if (!t) return;
+    if (L !== 'base' && HOLDS[L].includes(pos)) return;
+    ROUTES.push({ layer: L, pos, shift: false, t, out: t.key, name: t.name, legend: t.legend });
+    if (t.shift) ROUTES.push({ layer: L, pos, shift: true, t, out: t.shift[0], name: t.shift[1], legend: t.shift[0] });
+  });
+}
+const cost = r => (r.layer === 'base' ? 0 : r.layer === 'setup' ? 3 : 1) + (r.shift ? 1 : 0);
+function describe(r) {
+  const bits = [];
+  if (r.layer !== 'base') bits.push(HOLD_WORD[r.layer]);
+  if (r.shift) bits.push('hold <kbd>Shift</kbd>');
+  const where = r.pos >= 48 ? ' (thumb row)' : '';
+  let s = bits.length ? bits.join(', ') + ', then press ' : 'Press ';
+  s += `the <kbd>${esc(baseName(r.pos))}</kbd> key${where}`;
+  if (r.layer === 'base' && !r.shift) s = `It has its own key: <kbd>${esc(baseName(r.pos))}</kbd>${where}`;
+  return s.charAt(0).toUpperCase() + s.slice(1) + '.';
+}
+function show(routes, title) {
+  if (!routes.length) return false;
+  routes = [...routes].sort((a, b) => cost(a) - cost(b));
+  const best = routes[0];
+  picked = null;
+  view = best.layer;
+  targets = routes.filter(r => r.layer === best.layer).map(r => r.pos);
+  paint();
+  const lines = routes.slice(0, 3).map(r => `<span class="route">${describe(r)}</span>`).join('');
+  say(`<p><b>${esc(title)}</b>${lines}</p>`);
+  return true;
+}
+const byKey = k => ROUTES.filter(r => r.out !== null && (r.out === k || (k.length === 1 && r.out === k.toLowerCase() && !r.shift)));
+
+/* ---- search ---- */
+function search(q) {
+  q = q.trim(); if (!q) return;
+  if (q.length === 1 && show(byKey(q), `“${q}”`)) return;
+  const words = q.toLowerCase().split(/\s+/);
+  const hay = r => `${r.name} ${r.legend} ${r.t.words || ''} ${r.out || ''}`.toLowerCase();
+  let hits = ROUTES.filter(r => words.every(w => hay(r).split(/[^a-z0-9]+/).some(h => h === w) || r.legend.toLowerCase() === q.toLowerCase()));
+  if (!hits.length) hits = ROUTES.filter(r => words.every(w => hay(r).includes(w)));
+  const exact = hits.filter(r => r.legend.toLowerCase() === q.toLowerCase() || r.name.toLowerCase() === q.toLowerCase());
+  if (exact.length) hits = exact;
+  if (!hits.length) { targets = []; paint(); say(`<p>Nothing on this keyboard is called “${esc(q)}”. Try a simpler word, like delete, arrow, plus or click.</p>`); return; }
+  const first = hits.sort((a, b) => cost(a) - cost(b))[0];
+  show(hits.filter(r => r.name === first.name), first.name);
+}
+$('#q').addEventListener('input', e => search(e.target.value));
+
+/* ---- listen / practice share one key handler ---- */
+let listening = false, drill = null;
+const listenBtn = $('#listen');
+function setListening(on) {
+  listening = on; listenBtn.setAttribute('aria-pressed', on); listenBtn.classList.toggle('on', on);
+  listenBtn.textContent = on ? 'Listening… click to stop' : 'Listen for a key press';
+  $('#listen-note').textContent = on ? 'Shortcuts are paused on this page while it listens.' : '';
+}
+listenBtn.addEventListener('click', () => { if (drill) endDrill(); setListening(!listening); listenBtn.blur(); });
+
+const NAMES = { ' ': 'Space', ArrowUp: 'Up arrow', ArrowDown: 'Down arrow', ArrowLeft: 'Left arrow', ArrowRight: 'Right arrow', Control: 'Ctrl', Meta: 'Windows key', OS: 'Windows key', Super: 'Windows key' };
+window.addEventListener('keydown', e => {
+  if (!listening && !drill) return;
+  if (e.repeat) { e.preventDefault(); return; }
+  const k = (e.key === 'OS' || e.key === 'Super') ? 'Meta' : e.key;
+  if (drill) {
+    if (['Shift', 'Control', 'Alt', 'Meta'].includes(k)) return;
+    e.preventDefault(); stepDrill(k, e); return;
+  }
+  e.preventDefault();
+  if (!show(byKey(k), `You pressed ${NAMES[e.key] || k}`)) {
+    targets = []; paint();
+    say(`<p><b>You pressed ${esc(NAMES[e.key] || k)}.</b> This keyboard has no key for that. If you need it, it can be added in ZMK Studio.</p>`);
+  }
+}, true);
+
+/* ---- drills ---- */
+const DRILLS = [
+  { name: 'Arrows and moving around', steps: [
+    { say: 'Left arrow', k: 'ArrowLeft' }, { say: 'Right arrow', k: 'ArrowRight' }, { say: 'Up arrow', k: 'ArrowUp' }, { say: 'Down arrow', k: 'ArrowDown' },
+    { say: 'Down arrow', k: 'ArrowDown' }, { say: 'Left arrow', k: 'ArrowLeft' }, { say: 'End', k: 'End' }, { say: 'Home', k: 'Home' },
+    { say: 'Page Down', k: 'PageDown' }, { say: 'Page Up', k: 'PageUp' }, { say: 'Delete', k: 'Delete' }, { say: 'Backspace', k: 'Backspace' },
+    { say: 'Right arrow', k: 'ArrowRight' }, { say: 'Home', k: 'Home' }, { say: 'Delete', k: 'Delete' }, { say: 'Escape', k: 'Escape' } ] },
+  { name: 'Number pad', intro: 'Hold Num with your left thumb, or lock it first with Num + Caps.', steps: [
+    { say: '4', k: '4' }, { say: '5', k: '5' }, { say: '6', k: '6' }, { say: '1', k: '1' }, { say: '2', k: '2' }, { say: '3', k: '3' },
+    { say: '7', k: '7' }, { say: '8', k: '8' }, { say: '9', k: '9' }, { say: '0', k: '0' }, { say: '. (decimal point)', k: '.' }, { say: '5', k: '5' }, { say: '0', k: '0' },
+    { say: '/ (as in a date)', k: '/' }, { say: '- (as in a phone number)', k: '-' }, { say: '+', k: '+' }, { say: '=', k: '=' }, { say: '*', k: '*' },
+    { say: '1', k: '1' }, { say: '0', k: '0' }, { say: '0', k: '0' }, { say: 'Enter', k: 'Enter' } ] },
+  { name: 'Symbols that moved', steps: [
+    { say: '= equals', k: '=' }, { say: '+ plus', k: '+' }, { say: '[ open bracket', k: '[' }, { say: '] close bracket', k: ']' },
+    { say: '\\ backslash', k: '\\' }, { say: '_ underscore', k: '_' }, { say: '~ tilde', k: '~' }, { say: '{ open curly brace', k: '{' },
+    { say: '} close curly brace', k: '}' }, { say: '| pipe', k: '|' }, { say: '` backtick', k: '`' }, { say: '= equals', k: '=' } ] },
+  { name: 'Corners and thumbs', steps: [
+    { say: 'Escape', k: 'Escape' }, { say: 'Tab', k: 'Tab' }, { say: 'Enter', k: 'Enter' }, { say: 'Space', k: ' ' }, { say: 'Backspace', k: 'Backspace' },
+    { say: 'Delete', k: 'Delete' }, { say: 'Enter', k: 'Enter' }, { say: 'Escape', k: 'Escape' }, { say: '- minus', k: '-' }, { say: "' apostrophe", k: "'" },
+    { say: 'Tab', k: 'Tab' }, { say: 'Delete', k: 'Delete' }, { say: 'Space', k: ' ' }, { say: 'Enter', k: 'Enter' } ] },
+];
+const setsEl = $('#drill-sets');
+DRILLS.forEach((d, i) => {
+  const b = document.createElement('button'); b.className = 'btn'; b.textContent = d.name;
+  b.addEventListener('click', () => { startDrill(i); b.blur(); });
+  setsEl.appendChild(b);
+});
+function startDrill(i) {
+  setListening(false);
+  drill = { set: DRILLS[i], at: 0, misses: 0, slips: 0 };
+  $('#hint').hidden = false; $('#stop').hidden = false; setsEl.hidden = true;
+  setView('base'); askDrill();
+}
+function askDrill() {
+  const s = drill.set.steps[drill.at];
+  $('#prompt').textContent = 'Press ' + s.say;
+  $('#progress').textContent = `${drill.at + 1} of ${drill.set.steps.length}` + (drill.at === 0 && drill.set.intro ? '. ' + drill.set.intro : '');
+  drill.misses = 0; targets = []; paint();
+  say('<p>Keys you press go to the drill, not the page. Press Stop when you have had enough.</p>');
+}
+function hintDrill() { const s = drill.set.steps[drill.at]; show(byKey(s.k), s.say); }
+function stepDrill(k) {
+  const s = drill.set.steps[drill.at];
+  if (k === s.k) {
+    drill.at++;
+    if (drill.at >= drill.set.steps.length) {
+      const slips = drill.slips; endDrill();
+      $('#prompt').innerHTML = '<span class="good">Done.</span>';
+      $('#progress').textContent = slips ? `${slips} wrong key${slips === 1 ? '' : 's'} along the way. Run it again whenever you like.` : 'Not a single wrong key.';
+      return;
+    }
+    askDrill();
+  } else {
+    drill.misses++; drill.slips++;
+    $('#progress').textContent = `That was ${NAMES[k] || k}. Try again.`;
+    if (drill.misses >= 2) hintDrill();
+  }
+}
+function endDrill() {
+  drill = null; $('#hint').hidden = true; $('#stop').hidden = true; setsEl.hidden = false;
+  $('#prompt').textContent = ''; $('#progress').textContent = ''; targets = []; paint();
+}
+$('#hint').addEventListener('click', e => { hintDrill(); e.target.blur(); });
+$('#stop').addEventListener('click', endDrill);
+
+/* ---- "show me" links ---- */
+document.querySelectorAll('[data-find-key]').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.findKey;
+  const label = b.closest('li') ? b.closest('li').querySelector('.what').textContent : k;
+  show(byKey(k), label);
+  $('#board').scrollIntoView();
+}));
+
+paint();
+</script>
+</body>
+</html>

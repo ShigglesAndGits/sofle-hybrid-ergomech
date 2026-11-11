@@ -1,5 +1,17 @@
 # TODO
 
+## New-owner keymap (November 2026)
+
+- [ ] Flash `keymap/tkl-rethink` (settings reset first, both halves) and
+      confirm ZMK Studio connects over USB on the left half.
+- [ ] Decide on trackpad tap-to-click: `primary-tap-enable;` on the
+      glidepoint node in `sofle_ergomech_right.overlay` (right half only).
+      Today every click is Num + F.
+- [ ] After a week of real use, revisit: Ctrl vs Caps Lock left of A, zero
+      on N vs a thumb, and what the two outer right thumb keys should be.
+
+## Earlier notes (previous owner's keymap; layer names no longer exist)
+
 - [x] Right thumb buttons resolved 2026-07: Enter / Del / Alt+Tab /
       sticky Ctrl+Alt (outward from inner). RCTRL and K_CMENU retired.
 - [ ] Gaming layer: revisit later — needs a trigger decision (&tog from

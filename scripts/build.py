@@ -77,7 +77,7 @@ def main():
         if args.target == "sofle-right":
             expected += ["CONFIG_ZMK_INPUT_SPLIT_MSG_QUEUE_SIZE=32", "CONFIG_INPUT_MODE_THREAD=y"]
         if args.target == "sofle-left":
-            expected += ["CONFIG_LOG_MODE_DEFERRED=y"]
+            expected += ["CONFIG_ZMK_STUDIO=y", "CONFIG_ZMK_STUDIO_TRANSPORT_USB_UART=y"]
         for setting in expected:
             if setting not in config.splitlines():
                 raise RuntimeError(f"Missing expected resolved setting: {setting}")

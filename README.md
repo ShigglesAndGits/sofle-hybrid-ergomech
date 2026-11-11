@@ -1,7 +1,7 @@
 # Sofle Hybrid Ergomech ZMK Configuration
 
 Custom ZMK firmware for a [Sofle Hybrid](https://ergomech.store/) split keyboard:
-wireless, trackpad-equipped, and tuned for COSMIC desktop window management.
+wireless, trackpad-equipped, with a keymap aimed at a TKL typist.
 
 ## Hardware
 
@@ -10,7 +10,7 @@ wireless, trackpad-equipped, and tuned for COSMIC desktop window management.
 | Controller | nice!nano v2 | nice!nano v2 |
 | Split role | Central (talks to hosts) | Peripheral (talks to left half) |
 | Display | nice!view with [nice-view-gem](https://github.com/M165437/nice-view-gem) custom screen | none |
-| Pointing | — | Cirque Pinnacle trackpad (I2C, tap-to-click) |
+| Pointing | — | Cirque Pinnacle trackpad (I2C; tap-to-click is not enabled) |
 | Encoder | EC11 | EC11 |
 | Power | 18650 cell | 18650 cell |
 
@@ -27,37 +27,55 @@ their limitations, reset/flash sequence, and rollback baseline.
 
 ## Layers
 
-See [keymap.svg](keymap.svg) for the full picture and [LAYERS.md](LAYERS.md)
-for details.
+The keymap was rebuilt from scratch in November 2026 for a new owner: a touch
+typist coming from a TKL and a stock Corne. See [LAYERS.md](LAYERS.md) for the
+design rules and every layer, and [keymap.svg](keymap.svg) for a diagram.
 
 | # | Layer | Access | Encoder |
 |---|-------|--------|---------|
-| 0 | BASE | default | smooth scroll |
-| 1 | LOWER | hold left inner thumb (plain momentary, instant) | arrow down/up |
-| 2 | RAISE | hold right inner thumb (single tap-hold) | window minimize/maximize (GUI+Down/Up) |
-| 3 | WORK | double tap-hold right inner thumb | volume |
-| 4 | SYSTEM | hold LOWER + RAISE together (tri-layer) | volume |
+| 0 | Base | default | smooth scroll |
+| 1 | NumLock | toggle with Num + Caps Lock | (falls through) |
+| 2 | Num | hold left inner thumb | (falls through) |
+| 3 | Fn | hold right inner thumb | volume |
+| 4 | Setup | hold Num + Fn together (tri-layer) | volume |
+| 5-6 | reserved | for ZMK Studio | |
 
-Layer highlights:
+The encoder click and the five-way switch are not mapped (worn / broken).
 
-- **BASE** — QWERTY. Left outer thumb is a tap dance (tap ALT, double-tap
-  play/pause, 100ms term). Right thumb cluster outward from Enter: `Del`,
-  **Alt+Tab** (tap = quick-switch, hold = cycle via key repeat), and a
-  **sticky Ctrl+Alt** on the edge — tap it, then tap a target key and both
-  mods apply, no simultaneous holding (`Ctrl+Alt+Del` = two thumb taps).
-- **LOWER** — F-row, right-hand numpad with brackets, mouse buttons on the
-  left home row (MB1/MB2/MB3 plus MB4/MB5), BLE profile select on the bottom
-  row, copy (`Ctrl+C`) and plain paste (`Ctrl+Shift+V`).
-- **RAISE** — navigation cluster (`Home/PgDn/PgUp/End`) above vim-style
-  arrows on the right hand, `Del`/`Backspace`; the trackpad switches from
-  cursor movement to scrolling while this layer is held.
-- **WORK** — `Ctrl+Alt+Break/End/Del` chords (daily RDP driver) and NumLock.
-- **SYSTEM** — F-row, `&bt BT_CLR`, BLE profile select, misc system keys.
+## Owner's guide
+
+[docs/keyboard-guide.html](docs/keyboard-guide.html) is a self-contained,
+interactive page for the person using the keyboard: clickable layout, "find a
+key" by typing or by pressing it on any keyboard, practice drills, and the
+ZMK Studio steps. It is generated from the keymap, so regenerate it after any
+keymap change:
+
+```sh
+python3 scripts/guide.py
+```
+
+The script fails if the guide's curated content refers to something the
+keymap cannot produce.
+
+## ZMK Studio
+
+The left half is built with ZMK Studio support (USB only, no unlock step).
+Plug the left half in, open <https://zmk.studio> in Chrome or Edge, connect
+over USB, edit, save.
+
+- Once Studio has saved anything, the keyboard uses its stored keymap and
+  **ignores keymap changes in newly flashed firmware** until "Restore Stock
+  Settings" is chosen in Studio (or settings are reset).
+- Studio cannot edit the encoder bindings, the Num + Fn tri-layer, or the
+  Fn trackpad-scroll override; those stay in the keymap file.
+- The physical layout Studio draws is `physical_layout0` in
+  `boards/shields/sofle_ergomech/sofle_ergomech.dtsi`.
+- Studio replaced the temporary USB keystroke logging on the left half.
 
 ## Bluetooth
 
-Five BLE profiles; select with `&bt BT_SEL 0-4` on LOWER or SYSTEM, clear the
-active profile's bond with `&bt BT_CLR` on SYSTEM. Windows-compat decisions
+Five BLE profiles; select with `&bt BT_SEL 0-4` on Setup (Num + Fn + `1`-`5`),
+clear the active profile's bond with `&bt BT_CLR` (Num + Fn + Backspace). Windows-compat decisions
 (static address instead of RPA, legacy-pairing fallback, 1M PHY) are documented
 inline in `config/sofle_ergomech.conf`; split-link tuning notes live in the
 per-half `.conf` files under `boards/shields/sofle_ergomech/`.
@@ -66,6 +84,7 @@ per-half `.conf` files under `boards/shields/sofle_ergomech/`.
 
 ```sh
 pipx install keymap-drawer
+python3 scripts/guide.py
 keymap -c keymap_drawer.config.yaml parse -z config/sofle_ergomech.keymap -o sofle_ergomech.yaml
 keymap -c keymap_drawer.config.yaml draw sofle_ergomech.yaml -j config/info.json -o keymap.svg
 ```
